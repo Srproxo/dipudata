@@ -646,6 +646,69 @@ switch (true) {
         ));
         break;
 
+    case $path === '/proyectos':
+        $camP = ($_GET['camara'] ?? '') === 'senado' ? 'Senadores' : 'Diputados';
+        render('proyectos', ['pc' => Datos::proyectosCamara(), 'camP' => $camP], pagina_meta(
+            'Proyectos del Congreso: quién presenta, qué bloque presenta más y sobre qué temas',
+            'Los proyectos que presentaron diputados y senadores desde el 10 de diciembre de 2025: cuántos presentó cada bloque, en qué temas, cuáles están en tratamiento y la actividad de cada legislador, con datos oficiales.',
+            '/proyectos', 'proyectos', ['robots' => isset($_GET['camara']) ? 'noindex, follow' : 'index, follow']
+        ));
+        break;
+
+    case $path === '/proyectos/lista':
+        $c = ($_GET['camara'] ?? '') === 'S' ? 'S' : 'D';
+        $todos = Datos::proyectosCamaraLista($c);
+        $tipos = array_count_values(array_column($todos, 2));
+        arsort($tipos);
+        $tipo = is_string($_GET['tipo'] ?? null) && isset($tipos[$_GET['tipo']]) ? (string)$_GET['tipo'] : '';
+        $bloques = array_count_values(array_filter(array_column($todos, 7)));
+        ksort($bloques);
+        $bloqueSel = is_string($_GET['bloque'] ?? null) && isset($bloques[$_GET['bloque']]) ? (string)$_GET['bloque'] : '';
+        $ejes = array_count_values(array_filter(array_column($todos, 9)));
+        ksort($ejes);
+        $ejeSel = is_string($_GET['eje'] ?? null) && isset($ejes[$_GET['eje']]) ? (string)$_GET['eje'] : '';
+        $sinRec = ($_GET['reconocimientos'] ?? '') === 'no';
+        $q = mb_substr(trim((string)($_GET['q'] ?? '')), 0, 80);
+        $nq = Datos::normalizar($q);
+        $lista = array_values(array_filter($todos, static function (array $x) use ($c, $tipo, $bloqueSel, $ejeSel, $sinRec, $nq): bool {
+            if ($tipo && $x[2] !== $tipo) return false;
+            if ($bloqueSel && $x[7] !== $bloqueSel) return false;
+            if ($ejeSel && $x[9] !== $ejeSel) return false;
+            if ($sinRec && !empty($x[10])) return false;
+            if ($nq !== '') {
+                $hay = ' ' . Datos::normalizar($x[4] . ' ' . $x[3] . ' ' . ($c === 'D' ? $x[5] : '') . ' ' . $x[8]) . ' ';
+                foreach (explode(' ', $nq) as $w) { if (!str_contains($hay, $w)) return false; }
+            }
+            return true;
+        }));
+        $total = count($lista);
+        [$lista, $pagina, $paginas] = paginar($lista);
+        $filtrado = $tipo || $bloqueSel || $ejeSel || $sinRec || $q !== '' || $pagina > 1 || $c === 'S';
+        render('proyectos_lista', compact('c', 'lista', 'tipos', 'tipo', 'bloques', 'bloqueSel', 'ejes', 'ejeSel', 'sinRec', 'q', 'total', 'pagina', 'paginas'), pagina_meta(
+            'Todos los proyectos presentados desde el 10 de diciembre de 2025',
+            'Buscador de los proyectos de ley, resolución y declaración presentados en el Congreso desde el 10/12/2025, con su autor, su bloque, la comisión que los recibió y su dictamen.',
+            '/proyectos/lista', 'proyectos', ['robots' => $filtrado ? 'noindex, follow' : 'index, follow']
+        ));
+        break;
+
+    case $path === '/proyectos/en-tratamiento':
+        render('proyectos_tratamiento', ['tr' => Datos::proyectosTratamiento(), 'pc' => Datos::proyectosCamara()], pagina_meta(
+            'Proyectos en tratamiento: dictámenes, media sanción y estado parlamentario',
+            'Qué proyectos avanzan en el Congreso: los que llegaron aprobados del Senado a Diputados, los dictámenes de comisión del período y cuántos proyectos de ley siguen vigentes según la Ley 13.640.',
+            '/proyectos/en-tratamiento', 'proyectos', ['robots' => isset($_GET['pagina']) ? 'noindex, follow' : 'index, follow']
+        ));
+        break;
+
+    case $path === '/proyectos/actividad':
+        $camP = ($_GET['camara'] ?? '') === 'senado' ? 'Senadores' : 'Diputados';
+        $conParam = array_intersect_key($_GET, ['orden' => 1, 'dir' => 1, 'camara' => 1, 'pagina' => 1, 'bloque' => 1]) !== [];
+        render('proyectos_actividad', ['pc' => Datos::proyectosCamara(), 'camP' => $camP], pagina_meta(
+            'Actividad de cada legislador: votaciones, proyectos y comisiones',
+            'Indicadores de actividad de diputados y senadores desde el 10/12/2025: presentismo en votaciones nominales, proyectos presentados, proyectos de ley, dictámenes y comisiones, con la mediana de su cámara y la metodología.',
+            '/proyectos/actividad', 'proyectos', ['robots' => $conParam ? 'noindex, follow' : 'index, follow']
+        ));
+        break;
+
     case $path === '/comparar':
         $sel = [];
         foreach (['a', 'b', 'c', 'd'] as $p) {
@@ -671,7 +734,7 @@ switch (true) {
 
     case $path === '/sitemap.xml':
         encabezados_seguridad('application/xml; charset=utf-8', 3600);
-        $urls = [['/', 'daily', '1.0'], ['/congreso', 'monthly', '0.9'], ['/senado', 'weekly', '0.8'], ['/votaciones', 'monthly', '0.8'], ['/patrimonio', 'monthly', '0.8'], ['/glosario', 'monthly', '0.6'], ['/presupuesto', 'monthly', '0.7'], ['/comparar', 'monthly', '0.7'], ['/cruces', 'monthly', '0.7'], ['/leyes', 'monthly', '0.8'], ['/comisiones', 'monthly', '0.7'], ['/viajes', 'monthly', '0.6'], ['/remuneraciones', 'monthly', '0.6'], ['/subsidios', 'monthly', '0.6'], ['/congreso/bloques', 'weekly', '0.8'], ['/congreso/provincias', 'weekly', '0.8'], ['/match', 'monthly', '0.6'], ['/aportes', 'monthly', '0.6'], ['/aportes/empresas', 'monthly', '0.5'], ['/metodologia', 'monthly', '0.5'], ['/afinidad', 'monthly', '0.7'], ['/afinidad/diputados', 'monthly', '0.6'], ['/afinidad/senado', 'monthly', '0.6'], ['/datos', 'monthly', '0.6'], ['/correccion', 'yearly', '0.3'], ['/terminos', 'yearly', '0.2'], ['/privacidad', 'yearly', '0.2'], ['/cookies', 'yearly', '0.2']];
+        $urls = [['/', 'daily', '1.0'], ['/congreso', 'monthly', '0.9'], ['/senado', 'weekly', '0.8'], ['/votaciones', 'monthly', '0.8'], ['/patrimonio', 'monthly', '0.8'], ['/glosario', 'monthly', '0.6'], ['/presupuesto', 'monthly', '0.7'], ['/comparar', 'monthly', '0.7'], ['/cruces', 'monthly', '0.7'], ['/proyectos', 'weekly', '0.8'], ['/proyectos/lista', 'weekly', '0.6'], ['/proyectos/en-tratamiento', 'weekly', '0.7'], ['/proyectos/actividad', 'weekly', '0.7'], ['/leyes', 'monthly', '0.8'], ['/comisiones', 'monthly', '0.7'], ['/viajes', 'monthly', '0.6'], ['/remuneraciones', 'monthly', '0.6'], ['/subsidios', 'monthly', '0.6'], ['/congreso/bloques', 'weekly', '0.8'], ['/congreso/provincias', 'weekly', '0.8'], ['/match', 'monthly', '0.6'], ['/aportes', 'monthly', '0.6'], ['/aportes/empresas', 'monthly', '0.5'], ['/metodologia', 'monthly', '0.5'], ['/afinidad', 'monthly', '0.7'], ['/afinidad/diputados', 'monthly', '0.6'], ['/afinidad/senado', 'monthly', '0.6'], ['/datos', 'monthly', '0.6'], ['/correccion', 'yearly', '0.3'], ['/terminos', 'yearly', '0.2'], ['/privacidad', 'yearly', '0.2'], ['/cookies', 'yearly', '0.2']];
         foreach (secciones_congreso() as $k => $_) { $urls[] = ["/congreso/{$k}", 'monthly', '0.8']; }
         foreach (array_keys(cruces_lista()) as $k) { $urls[] = ['/cruces/' . $k, 'monthly', '0.6']; }
         foreach (array_keys(Datos::cruces()['provincias'] ?? []) as $k) { $urls[] = ['/cruces/provincias-y-leyes/' . $k, 'monthly', '0.5']; }

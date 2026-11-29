@@ -363,6 +363,24 @@ final class Datos
         return self::leer('cruces');
     }
 
+    /** Proyectos de toda la Cámara en el mandato actual (scripts/construir_proyectos_camara.py): bloques, temas, actividad y controles. */
+    public static function proyectosCamara(): array
+    {
+        return self::leer('proyectos_camara/resumen');
+    }
+
+    /** Lista de proyectos del período: 'D' Diputados, 'S' senadores actuales. */
+    public static function proyectosCamaraLista(string $c): array
+    {
+        return self::leer('proyectos_camara/lista_' . ($c === 'S' ? 'S' : 'D'));
+    }
+
+    /** Venidos en revisión del Senado y órdenes del día del período. */
+    public static function proyectosTratamiento(): array
+    {
+        return self::leer('proyectos_camara/tratamiento');
+    }
+
     public static function proyectosMeta(): array
     {
         $ruta = RAIZ . '/storage/verificado/proyectos/_meta.json';

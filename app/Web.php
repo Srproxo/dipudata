@@ -1492,3 +1492,44 @@ function nav_paginas(int $pagina, int $paginas): string
     if ($pagina < $paginas) { $s .= '<a href="' . e(url_con(['pagina' => $pagina + 1])) . '" rel="next">Siguiente →</a>'; }
     return $s . '</nav>';
 }
+
+/** Pestañas de la sección Proyectos (resumen, lista, en tratamiento, actividad). */
+function proyectos_subnav(string $actual): string
+{
+    $items = ['/proyectos' => 'Bloques y temas', '/proyectos/lista' => 'Todos los proyectos', '/proyectos/en-tratamiento' => 'En tratamiento', '/proyectos/actividad' => 'Actividad por legislador'];
+    $s = '<nav class="pestanas" aria-label="Secciones de proyectos">';
+    foreach ($items as $u => $t) {
+        $s .= '<a href="' . e($u) . '"' . ($u === $actual ? ' aria-current="page"' : '') . '>' . e($t) . '</a>';
+    }
+    return $s . '</nav>';
+}
+
+/** Pestañas Diputados / Senado de una página con ?camara=senado. */
+function pestanas_camara(string $base, string $camP): string
+{
+    return '<nav class="pestanas pestanas-camara" aria-label="Cámara">'
+        . '<a href="' . e($base) . '"' . ($camP === 'Diputados' ? ' aria-current="page"' : '') . '>Diputados</a>'
+        . '<a href="' . e($base . '?camara=senado') . '"' . ($camP === 'Senadores' ? ' aria-current="page"' : '') . '>Senado</a></nav>';
+}
+
+/** Número con separador de miles y coma decimal ("1.234", "2,4"); "—" si es null. */
+function num_es(int|float|null $n, int $dec = 0): string
+{
+    return $n === null ? '—' : number_format((float)$n, $dec, ',', '.');
+}
+
+/** Color del bloque por su nombre visible (busca el nombre oficial entre los bloques actuales de esa cámara). */
+function color_bloque_nombre(string $nombre, string $camara): string
+{
+    foreach (Datos::bloques($camara) as $b) {
+        if ($b['nombre'] === $nombre) { return color_bloque($b['nombre_oficial']); }
+    }
+    return color_bloque($nombre);
+}
+
+/** Primera letra en mayúscula de un texto que viene todo en mayúsculas (títulos de proyectos). */
+function oracion(string $t): string
+{
+    if (mb_strtoupper($t) !== $t) { return $t; }
+    return mb_strtoupper(mb_substr($t, 0, 1)) . mb_strtolower(mb_substr($t, 1));
+}

@@ -689,5 +689,32 @@ $vistasCr = '';
 foreach (glob(__DIR__ . '/../app/Vistas/cruce*.php') as $f) { $vistasCr .= (string)file_get_contents($f); }
 ok(count(cruces_lista()) === 7 && !preg_match('/favorec|perjudic|enriquec|viajó|asistencia|faltó/iu', $vistasCr) && substr_count($vistasCr, 'class="fuente-pie"') >= 8, 'cruces: 7 cruces, cada página con fuentes y sin afirmar intenciones, beneficios ni viajes');
 
+// Proyectos de la Cámara: los totales cuadran con los perfiles y las páginas no afirman lo que el dato no dice
+$pc = Datos::proyectosCamara();
+$malPc = [];
+foreach (['Diputados', 'Senadores'] as $cam) {
+    $s = $pc[$cam] ?? [];
+    $suma = array_sum(array_column($s['actividad'] ?? [], 'proyectos'));
+    if (!$s || $suma !== array_sum(array_column($s['bloques'], 'proyectos')) || $suma + $s['sin_bloque'] !== $s['total']) { $malPc[] = "$cam no suma"; }
+    $lista = Datos::proyectosCamaraLista($cam === 'Senadores' ? 'S' : 'D');
+    if (count($lista) !== $s['total']) { $malPc[] = "$cam lista"; }
+}
+// Cada proyecto de un diputado actual del período figura en su perfil (mismo ID).
+$porSlug = [];
+foreach (Datos::proyectosCamaraLista('D') as $x) { if ($x[6]) { $porSlug[$x[6]][] = $x[0]; } }
+foreach (array_slice($porSlug, 0, 40, true) as $sl => $ids) {
+    $pr = Datos::proyectos($sl, 'Diputados');
+    $enPerfil = array_column(array_filter($pr['proyectos'] ?? [], static fn($x) => $x[1] >= '2025-12-10'), 0);
+    if (array_diff($ids, $enPerfil) || array_diff($enPerfil, $ids)) { $malPc[] = "perfil $sl"; }
+}
+foreach ($pc['Diputados']['actividad'] ?? [] as $sl => $a) {
+    $ma = Datos::mandatoActual('Diputados', $sl);
+    if ($ma && $ma['emitio'] !== $a['emitio']) { $malPc[] = "presentismo $sl"; }
+}
+$vistasPc = '';
+foreach (glob(__DIR__ . '/../app/Vistas/proyectos_*.php') as $f) { $vistasPc .= (string)file_get_contents($f); }
+$vistasPc .= (string)file_get_contents(__DIR__ . '/../app/Vistas/proyectos.php');
+ok(!$malPc && !preg_match('/favorec|perjudic|vag[oa]s?\b|holgaz|no trabaja|ranking de trabajo/iu', $vistasPc) && substr_count($vistasPc, 'class="fuente-pie"') >= 4, 'proyectos de la Cámara: totales por legislador, bloque y lista cuadran con los perfiles y el presentismo' . ($malPc ? ': ' . implode(', ', array_slice($malPc, 0, 4)) : ''));
+
 echo $fallos ? "\n" . count($fallos) . " controles fallaron\n" : "\nTodo en orden\n";
 exit($fallos ? 1 : 0);
