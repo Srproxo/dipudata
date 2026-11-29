@@ -4,6 +4,7 @@ $nav = [
     'legisladores' => ['/', 'Legisladores'],
     'votaciones'   => ['/votaciones', 'Votaciones'],
     'leyes'        => ['/leyes', 'Leyes'],
+    'proyectos'    => ['/proyectos', 'Proyectos'],
     'patrimonio'   => ['/patrimonio', 'Patrimonio'],
     'comparar'     => ['/comparar', 'Comparar'],
     'cruces'       => ['/cruces', 'Cruces'],

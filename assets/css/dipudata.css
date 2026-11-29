@@ -529,3 +529,20 @@ input[type=search]:focus, select:focus { border-color: var(--acento); }
 .tabla-cruce-votos th:first-child { min-width: 12rem; }
 .tabla-cruce-votos td, .tabla-cruce-votos th { padding-left: .45rem; padding-right: .45rem; }
 @media (max-width: 40rem) { .tabla td .celda-valor { text-align: right; } }
+
+/* Sección Proyectos: temas por bloque, mediana de la cámara y casilla de filtro */
+.tema-bloque { border-bottom: 1px solid var(--linea); padding: .25rem 0 .75rem; max-width: 52rem; }
+.tema-bloque:first-of-type { border-top: 1px solid var(--tinta); }
+.tema-bloque summary { cursor: pointer; padding: .75rem 0; min-height: 44px; display: flex; align-items: center; flex-wrap: wrap; gap: .25rem .5rem; }
+.tema-bloque summary .punto { margin-right: 0; }
+.tema-bloque-n { font: 700 1.125rem/1.25 var(--serif); }
+.tema-bloque .ejes { border-top: 0; }
+.tema-bloque .ejes li { grid-template-columns: minmax(10rem, 16rem) 1fr 6.5rem; }
+@media (max-width: 40rem) { .tema-bloque .ejes li { grid-template-columns: 1fr auto; } }
+.fila-mediana td { background: var(--fondo); }
+.filtros .filtro-check { display: flex; align-items: center; gap: .5rem; min-height: 44px; font-weight: 500; }
+.filtro-check input { width: 1.1rem; height: 1.1rem; margin: 0; }
+.pestanas-camara { margin-top: .75rem; }
+.td-bloque-ancho { min-width: 14rem; }
+@media (max-width: 40rem) { .td-bloque-ancho { min-width: 0; } }
+.punto { flex-shrink: 0; }
