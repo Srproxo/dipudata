@@ -716,5 +716,14 @@ foreach (glob(__DIR__ . '/../app/Vistas/proyectos_*.php') as $f) { $vistasPc .= 
 $vistasPc .= (string)file_get_contents(__DIR__ . '/../app/Vistas/proyectos.php');
 ok(!$malPc && !preg_match('/favorec|perjudic|vag[oa]s?\b|holgaz|no trabaja|ranking de trabajo/iu', $vistasPc) && substr_count($vistasPc, 'class="fuente-pie"') >= 4, 'proyectos de la Cámara: totales por legislador, bloque y lista cuadran con los perfiles y el presentismo' . ($malPc ? ': ' . implode(', ', array_slice($malPc, 0, 4)) : ''));
 
+// SEO: títulos de votaciones únicos y acotados, sitemap por secciones sin URLs repetidas, imagen para compartir y schema de leyes.
+$titV = []; $largoV = 0;
+foreach ($vot as $v) { $t = titulo_votacion_seo($v); $titV[$t] = ($titV[$t] ?? 0) + 1; $largoV = max($largoV, mb_strlen($t)); }
+ok(count($titV) === count($vot) && $largoV <= 110, 'SEO: cada votación tiene un título propio (' . count($titV) . ' de ' . count($vot) . ', el más largo ' . $largoV . ' caracteres)');
+$mvcS = (string)file_get_contents(__DIR__ . '/../mvc.php');
+ok(str_contains($mvcS, '<sitemapindex') && count(sitemap_grupos()) >= 4 && preg_match('/^\d{4}-\d{2}-\d{2}$/', sitemap_fecha(sitemap_grupos()['leyes'])), 'SEO: el sitemap es un índice con un archivo por sección y fecha válida');
+ok(is_file(__DIR__ . '/../assets/img/dipudata-compartir.png') && getimagesize(__DIR__ . '/../assets/img/dipudata-compartir.png')[0] === 1200 && str_contains($mvcS, "'@type' => 'Legislation'") && str_contains($mvcS, 'seo_migas('), 'SEO: imagen para compartir de 1200 px, schema Legislation en leyes y migas de pan');
+ok(seo_recortar(str_repeat('palabra ', 40), 160) !== '' && mb_strlen(seo_recortar(str_repeat('palabra ', 40), 160)) <= 160, 'SEO: las descripciones se recortan a 160 caracteres sin cortar palabras');
+
 echo $fallos ? "\n" . count($fallos) . " controles fallaron\n" : "\nTodo en orden\n";
 exit($fallos ? 1 : 0);

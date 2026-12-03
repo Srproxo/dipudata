@@ -60,8 +60,13 @@ switch (true) {
             'Directorio de los diputados y senadores nacionales en ejercicio: bloque, provincia y mandato, con la fuente de cada dato.',
             '/', 'legisladores', [
                 'robots' => ($filtrado || $pagina > 1) ? 'noindex, follow' : 'index, follow, max-image-preview:large',
-                'jsonld' => ['@context' => 'https://schema.org', '@type' => 'WebSite', 'name' => 'DipuData', 'url' => SITE_URL . '/', 'inLanguage' => 'es-AR',
-                    'potentialAction' => ['@type' => 'SearchAction', 'target' => SITE_URL . '/?q={q}', 'query-input' => 'required name=q']],
+                'jsonld' => seo_grafo(
+                    ['@type' => 'WebSite', '@id' => SITE_URL . '/#sitio', 'name' => 'DipuData', 'url' => SITE_URL . '/', 'inLanguage' => 'es-AR',
+                        'publisher' => ['@id' => SITE_URL . '/#organizacion'],
+                        'potentialAction' => ['@type' => 'SearchAction', 'target' => SITE_URL . '/?q={q}', 'query-input' => 'required name=q']],
+                    ['@type' => 'Organization', '@id' => SITE_URL . '/#organizacion', 'name' => 'DipuData', 'url' => SITE_URL . '/',
+                        'logo' => SITE_URL . '/assets/img/dipudata-compartir.png', 'sameAs' => ['https://github.com/Srproxo/dipudata']]
+                ),
             ]
         ));
         break;
@@ -85,8 +90,14 @@ switch (true) {
             $l['nombre'] . ': ' . strtolower($cargo) . ' por ' . $l['provincia'] . ', bloque ' . $l['bloque'] . '. ' . ($tab === 'resumen' ? 'Datos del padrón oficial con su fuente.' : $pest[$tab] . ' según registros oficiales, con su fuente.'),
             Datos::urlLegislador($l) . ($tab === 'resumen' ? '' : '?tab=' . $tab), 'legisladores', [
                 'alternate_md' => SITE_URL . Datos::urlLegislador($l) . '?formato=md',
-                'jsonld' => ['@context' => 'https://schema.org', '@type' => 'Person', 'name' => $l['nombre'], 'jobTitle' => $cargo,
-                    'url' => SITE_URL . Datos::urlLegislador($l), 'affiliation' => ['@type' => 'Organization', 'name' => $l['bloque']]],
+                'jsonld' => seo_grafo(
+                    ['@type' => 'Person', 'name' => $l['nombre'], 'jobTitle' => $cargo, 'url' => SITE_URL . Datos::urlLegislador($l)]
+                        + (!empty($l['foto']) ? ['image' => SITE_URL . $l['foto']] : [])
+                        + ['affiliation' => ['@type' => 'Organization', 'name' => $l['bloque']],
+                           'memberOf' => ['@type' => 'GovernmentOrganization', 'name' => $camara === 'Senadores' ? 'Honorable Senado de la Nación Argentina' : 'Honorable Cámara de Diputados de la Nación Argentina'],
+                           'workLocation' => ['@type' => 'AdministrativeArea', 'name' => $l['provincia']]],
+                    seo_migas([['Legisladores', '/'], [$l['nombre'], Datos::urlLegislador($l)]])
+                ),
             ]
         ));
         break;
@@ -257,7 +268,7 @@ switch (true) {
         $lista = array_slice($lista, ($pagina - 1) * 50, 50);
         render('leyes', compact('todas', 'lista', 'anios', 'anio', 'q', 'total', 'pagina', 'paginas'), pagina_meta(
             'Leyes sancionadas por el Congreso argentino',
-            'Casi 1.500 leyes sancionadas desde 2008 hasta hoy, con su sumario, sus fechas, el texto oficial y cómo se votó. Buscá por número, tema o palabra clave. Fuentes: HCDN e Infoleg.',
+            'Más de ' . number_format(intdiv(count($todas), 100) * 100, 0, ',', '.') . ' leyes sancionadas desde 1983, con sumario, fechas, texto oficial y cómo se votaron. Buscá por número o tema.',
             '/leyes', 'leyes', ['robots' => ($q !== '' || $anio || $pagina > 1) ? 'noindex, follow' : 'index, follow']
         ));
         break;
@@ -265,10 +276,22 @@ switch (true) {
     case (bool)preg_match('#^/leyes/(\d{3,6})$#', $path, $m):
         $ley = Datos::ley((int)$m[1]);
         if (!$ley) { render_404(); break; }
+        $nLey = number_format((int)$ley['n'], 0, ',', '.');
+        $infLey = Datos::leyVinculos((int)$ley['n'])['infoleg'] ?? null;
         render('ley', ['ley' => $ley], pagina_meta(
-            'Ley ' . number_format((int)$ley['n'], 0, ',', '.') . ': ' . mb_substr($ley['t'] ?? '', 0, 90),
-            'Ley ' . $ley['n'] . ($ley['t'] ?? '' ? ': ' . mb_substr($ley['t'], 0, 150) : '') . '. Sumario, fechas, texto completo oficial, normas vinculadas y cómo se votó.',
-            '/leyes/' . $ley['n'], 'leyes'
+            'Ley ' . $nLey . ($ley['t'] ?? '' ? ': ' . seo_recortar((string)$ley['t'], 60) : ''),
+            'Ley ' . $nLey . ($ley['t'] ?? '' ? ': ' . seo_recortar((string)$ley['t'], 70) . '.' : '.')
+                . (!empty($ley['fs']) ? ' Sancionada el ' . fecha_es($ley['fs']) . '.' : '') . ' Sumario, texto oficial, normas vinculadas y cómo se votó.',
+            '/leyes/' . $ley['n'], 'leyes', ['jsonld' => seo_grafo(
+                ['@type' => 'Legislation', 'name' => 'Ley ' . $nLey . ($ley['t'] ?? '' ? ': ' . (string)$ley['t'] : ''),
+                    'legislationIdentifier' => 'Ley ' . $nLey, 'legislationType' => 'Ley', 'url' => SITE_URL . '/leyes/' . $ley['n'],
+                    'legislationJurisdiction' => ['@type' => 'Country', 'name' => 'Argentina'], 'inLanguage' => 'es-AR',
+                    'legislationPassedBy' => ['@type' => 'GovernmentOrganization', 'name' => 'Congreso de la Nación Argentina']]
+                    + (!empty($ley['fs']) ? ['legislationDate' => $ley['fs']] : [])
+                    + (!empty($ley['fp']) ? ['datePublished' => $ley['fp']] : [])
+                    + (!empty($infLey['original']) ? ['sameAs' => $infLey['original']] : []),
+                seo_migas([['Leyes', '/leyes'], ['Ley ' . $nLey, '/leyes/' . $ley['n']]])
+            )]
         ));
         break;
 
@@ -391,11 +414,16 @@ switch (true) {
         $det = $cab ? Datos::votacion($m[1]) : null;
         if (!$cab || !$det) { render_404(); break; }
         $filtro = in_array($_GET['voto'] ?? '', ['A', 'N', 'B', 'U'], true) ? (string)$_GET['voto'] : '';
-        render('votacion', compact('cab', 'det', 'filtro'), pagina_meta(
-            'Votación del ' . fecha_es($cab['f']) . ': ' . mb_substr($cab['t'], 0, 80),
-            $cab['t'] . ' Resultado: ' . strtolower(strip_tags(resultado_votacion((string)$cab['res']))) . ' (' . $cab['a'] . ' afirmativos, ' . $cab['n'] . ' negativos). Cómo votó cada diputado.',
-            '/votaciones/' . $m[1], 'votaciones', ['robots' => $filtro ? 'noindex, follow' : 'index, follow']
-        ));
+        $esSenado = ($cab['c'] ?? 'D') === 'S';
+        $tituloSeo = titulo_votacion_seo($cab);
+        render('votacion', compact('cab', 'det', 'filtro'), [
+            'title' => $tituloSeo . ' | DipuData',
+            'description' => votacion_seo_partes($cab)[0] . '. ' . ($esSenado ? 'Senado' : 'Diputados') . ', ' . fecha_es($cab['f']) . ': '
+                . strtolower(strip_tags(resultado_votacion((string)$cab['res']))) . ', ' . $cab['a'] . ' a favor y ' . $cab['n'] . ' en contra. Cómo votó cada ' . ($esSenado ? 'senador' : 'diputado') . ' y cada bloque.',
+            'canonical' => SITE_URL . '/votaciones/' . $m[1], 'seccion' => 'votaciones',
+            'robots' => $filtro ? 'noindex, follow' : 'index, follow',
+            'jsonld' => seo_grafo(seo_migas([['Votaciones', '/votaciones'], [$tituloSeo, '/votaciones/' . $m[1]]])),
+        ]);
         break;
 
     case $path === '/correccion':
@@ -733,23 +761,46 @@ switch (true) {
         ir('/leyes');
 
     case $path === '/sitemap.xml':
+        // Índice: un sitemap por tipo de página, así Search Console muestra la indexación de cada sección por separado.
         encabezados_seguridad('application/xml; charset=utf-8', 3600);
-        $urls = [['/', 'daily', '1.0'], ['/congreso', 'monthly', '0.9'], ['/senado', 'weekly', '0.8'], ['/votaciones', 'monthly', '0.8'], ['/patrimonio', 'monthly', '0.8'], ['/glosario', 'monthly', '0.6'], ['/presupuesto', 'monthly', '0.7'], ['/comparar', 'monthly', '0.7'], ['/cruces', 'monthly', '0.7'], ['/proyectos', 'weekly', '0.8'], ['/proyectos/lista', 'weekly', '0.6'], ['/proyectos/en-tratamiento', 'weekly', '0.7'], ['/proyectos/actividad', 'weekly', '0.7'], ['/leyes', 'monthly', '0.8'], ['/comisiones', 'monthly', '0.7'], ['/viajes', 'monthly', '0.6'], ['/remuneraciones', 'monthly', '0.6'], ['/subsidios', 'monthly', '0.6'], ['/congreso/bloques', 'weekly', '0.8'], ['/congreso/provincias', 'weekly', '0.8'], ['/match', 'monthly', '0.6'], ['/aportes', 'monthly', '0.6'], ['/aportes/empresas', 'monthly', '0.5'], ['/metodologia', 'monthly', '0.5'], ['/afinidad', 'monthly', '0.7'], ['/afinidad/diputados', 'monthly', '0.6'], ['/afinidad/senado', 'monthly', '0.6'], ['/datos', 'monthly', '0.6'], ['/correccion', 'yearly', '0.3'], ['/terminos', 'yearly', '0.2'], ['/privacidad', 'yearly', '0.2'], ['/cookies', 'yearly', '0.2']];
-        foreach (secciones_congreso() as $k => $_) { $urls[] = ["/congreso/{$k}", 'monthly', '0.8']; }
-        foreach (array_keys(cruces_lista()) as $k) { $urls[] = ['/cruces/' . $k, 'monthly', '0.6']; }
-        foreach (array_keys(Datos::cruces()['provincias'] ?? []) as $k) { $urls[] = ['/cruces/provincias-y-leyes/' . $k, 'monthly', '0.5']; }
-        foreach (array_keys(Datos::docsIndice()) as $k) { $urls[] = ['/senado/' . $k, 'weekly', '0.6']; }
-        foreach (Datos::comisionesDiputados() as $cm) { $urls[] = ['/comisiones/' . $cm['slug'], 'monthly', '0.5']; }
-        foreach (Datos::leyes() as $l) { $urls[] = ['/leyes/' . $l[0], 'yearly', '0.4']; }
-        foreach (Datos::votaciones() as $v) { $urls[] = ['/votaciones/' . $v['id'], 'yearly', '0.4']; }
-        foreach (Datos::bloques() as $b) { $urls[] = [Datos::urlBloque($b), 'weekly', '0.6']; }
-        foreach (Datos::provincias() as $p) { $urls[] = ['/congreso/provincias/' . $p['slug'], 'weekly', '0.6']; }
-        foreach (Datos::legisladores() as $l) { $urls[] = [Datos::urlLegislador($l), 'weekly', '0.7']; }
-        foreach (Datos::aportes()['empresas'] ?? [] as $em) { $urls[] = ['/aportes/empresas/' . $em['slug'], 'monthly', '0.3']; }
-        $hoy = (string)(Datos::informe()['generado'] ?? date('Y-m-d'));
+        echo '<?xml version="1.0" encoding="UTF-8"?>' . "\n" . '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' . "\n";
+        foreach (sitemap_grupos() as $g => $dirs) {
+            echo '<sitemap><loc>' . e(SITE_URL . '/sitemaps/' . $g . '.xml') . '</loc><lastmod>' . e(sitemap_fecha($dirs)) . '</lastmod></sitemap>' . "\n";
+        }
+        echo '</sitemapindex>';
+        break;
+
+    case (bool)preg_match('#^/sitemaps/([a-z]+)\.xml$#', $path, $m) && isset(sitemap_grupos()[$m[1]]):
+        encabezados_seguridad('application/xml; charset=utf-8', 3600);
+        $urls = [];
+        switch ($m[1]) {
+            case 'paginas':
+                $urls = [['/', 'daily', '1.0'], ['/congreso', 'monthly', '0.9'], ['/senado', 'weekly', '0.8'], ['/votaciones', 'monthly', '0.8'], ['/patrimonio', 'monthly', '0.8'], ['/glosario', 'monthly', '0.6'], ['/presupuesto', 'monthly', '0.7'], ['/comparar', 'monthly', '0.7'], ['/cruces', 'monthly', '0.7'], ['/proyectos', 'weekly', '0.8'], ['/proyectos/lista', 'weekly', '0.6'], ['/proyectos/en-tratamiento', 'weekly', '0.7'], ['/proyectos/actividad', 'weekly', '0.7'], ['/leyes', 'monthly', '0.8'], ['/comisiones', 'monthly', '0.7'], ['/viajes', 'monthly', '0.6'], ['/remuneraciones', 'monthly', '0.6'], ['/subsidios', 'monthly', '0.6'], ['/congreso/bloques', 'weekly', '0.8'], ['/congreso/provincias', 'weekly', '0.8'], ['/match', 'monthly', '0.6'], ['/aportes', 'monthly', '0.6'], ['/aportes/empresas', 'monthly', '0.5'], ['/metodologia', 'monthly', '0.5'], ['/afinidad', 'monthly', '0.7'], ['/afinidad/diputados', 'monthly', '0.6'], ['/afinidad/senado', 'monthly', '0.6'], ['/datos', 'monthly', '0.6'], ['/correccion', 'yearly', '0.3'], ['/terminos', 'yearly', '0.2'], ['/privacidad', 'yearly', '0.2'], ['/cookies', 'yearly', '0.2']];
+                foreach (secciones_congreso() as $k => $_) { $urls[] = ["/congreso/{$k}", 'monthly', '0.8']; }
+                foreach (array_keys(cruces_lista()) as $k) { $urls[] = ['/cruces/' . $k, 'monthly', '0.6']; }
+                foreach (array_keys(Datos::cruces()['provincias'] ?? []) as $k) { $urls[] = ['/cruces/provincias-y-leyes/' . $k, 'monthly', '0.5']; }
+                foreach (array_keys(Datos::docsIndice()) as $k) { $urls[] = ['/senado/' . $k, 'weekly', '0.6']; }
+                foreach (Datos::comisionesDiputados() as $cm) { $urls[] = ['/comisiones/' . $cm['slug'], 'monthly', '0.5']; }
+                foreach (Datos::bloques() as $b) { $urls[] = [Datos::urlBloque($b), 'weekly', '0.6']; }
+                foreach (Datos::provincias() as $p) { $urls[] = ['/congreso/provincias/' . $p['slug'], 'weekly', '0.6']; }
+                break;
+            case 'legisladores':
+                foreach (Datos::legisladores() as $l) { $urls[] = [Datos::urlLegislador($l), 'weekly', '0.7']; }
+                break;
+            case 'leyes':
+                foreach (Datos::leyes() as $l) { $urls[] = ['/leyes/' . $l[0], 'yearly', '0.4']; }
+                break;
+            case 'votaciones':
+                foreach (Datos::votaciones() as $v) { $urls[] = ['/votaciones/' . $v['id'], 'yearly', '0.4']; }
+                break;
+            case 'aportes':
+                foreach (Datos::aportes()['empresas'] ?? [] as $em) { $urls[] = ['/aportes/empresas/' . $em['slug'], 'monthly', '0.3']; }
+                break;
+        }
+        $fecha = sitemap_fecha(sitemap_grupos()[$m[1]]);
         echo '<?xml version="1.0" encoding="UTF-8"?>' . "\n" . '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' . "\n";
         foreach ($urls as [$u, $f, $pr]) {
-            echo '<url><loc>' . e(SITE_URL . $u) . '</loc><lastmod>' . e($hoy) . '</lastmod><changefreq>' . $f . '</changefreq><priority>' . $pr . '</priority></url>' . "\n";
+            echo '<url><loc>' . e(SITE_URL . $u) . '</loc><lastmod>' . e($fecha) . '</lastmod><changefreq>' . $f . '</changefreq><priority>' . $pr . '</priority></url>' . "\n";
         }
         echo '</urlset>';
         break;

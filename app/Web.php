@@ -179,8 +179,8 @@ function encabezados_seguridad(string $tipo = 'text/html; charset=utf-8', int $m
     header('Strict-Transport-Security: max-age=63072000; includeSubDomains');
     // Sin scripts ni recursos externos, salvo Google Analytics cuando está configurado (solo se carga con el consentimiento de la persona).
     $csp = GA_ID === ''
-        ? "default-src 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'self'"
-        : "default-src 'none'; script-src 'self' https://www.googletagmanager.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://*.google-analytics.com https://*.googletagmanager.com; connect-src https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; font-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'self'";
+        ? "default-src 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'self'"
+        : "default-src 'none'; script-src 'self' https://www.googletagmanager.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://*.google-analytics.com https://*.googletagmanager.com; connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; font-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'self'";
     header('Content-Security-Policy: ' . $csp);
     header($maxAge > 0 ? "Cache-Control: public, max-age={$maxAge}, s-maxage={$maxAge}" : 'Cache-Control: no-store');
 }
@@ -194,6 +194,7 @@ function render(string $vista, array $vars, array $meta, int $status = 200): voi
     http_response_code($status);
     encabezados_seguridad('text/html; charset=utf-8', $status === 200 ? 300 : 0);
     $meta += ['robots' => 'index, follow, max-image-preview:large', 'seccion' => '', 'jsonld' => null];
+    $meta['description'] = seo_recortar((string)$meta['description'], 160);
     extract($vars, EXTR_SKIP);
     ob_start();
     require __DIR__ . "/Vistas/{$vista}.php";
@@ -205,8 +206,93 @@ function render_404(): void
 {
     render('404', [], [
         'title' => 'Página no encontrada | DipuData', 'description' => 'La página que buscás no existe.',
-        'canonical' => SITE_URL . '/', 'robots' => 'noindex, follow',
+        'canonical' => '', 'robots' => 'noindex, follow',
     ], 404);
+}
+
+/** Sitemaps por tipo de página => datos de storage/verificado/ de los que salen (para su lastmod). */
+function sitemap_grupos(): array
+{
+    return [
+        'paginas' => ['informe.json', 'bloques.json', 'provincias.json', 'cruces.json', 'comisiones_diputados.json', 'proyectos_camara', 'senado_docs'],
+        'legisladores' => ['legisladores.json', 'ddjj.json', 'votaciones_mandato_actual.json', 'proyectos'],
+        'leyes' => ['leyes', 'leyes/infoleg', 'leyes/ley'],
+        'votaciones' => ['votaciones', 'votaciones/actas'],
+        'aportes' => ['aportes.json'],
+    ];
+}
+
+/** Fecha (AAAA-MM-DD) del dato más reciente de un grupo: la mayor entre la del informe y la última modificación de sus archivos o carpetas. */
+function sitemap_fecha(array $rutas): string
+{
+    $max = (int)strtotime((string)(\App\Datos::informe()['generado'] ?? 'today'));
+    foreach ($rutas as $r) {
+        $t = @filemtime(RAIZ . '/storage/verificado/' . $r);
+        if ($t && $t > $max) { $max = $t; }
+    }
+    return date('Y-m-d', min($max, time()));
+}
+
+/** Recorta un texto para <title> o meta description sin cortar palabras: "…" al final. */
+function seo_recortar(string $t, int $max): string
+{
+    $t = trim((string)preg_replace('/\s+/u', ' ', $t));
+    if (mb_strlen($t) <= $max) { return $t; }
+    $c = mb_substr($t, 0, $max - 1);
+    $esp = mb_strrpos($c, ' ');
+    if ($esp !== false && $esp > $max * 0.6) { $c = mb_substr($c, 0, $esp); }
+    return rtrim($c, " ,.;:-–(") . '…';
+}
+
+/** Migas de pan en JSON-LD (BreadcrumbList): [[nombre, ruta], ...]; la última es la página actual. */
+function seo_migas(array $items): array
+{
+    $lista = [];
+    foreach (array_values($items) as $i => [$nombre, $ruta]) {
+        $lista[] = ['@type' => 'ListItem', 'position' => $i + 1, 'name' => $nombre, 'item' => SITE_URL . $ruta];
+    }
+    return ['@type' => 'BreadcrumbList', 'itemListElement' => $lista];
+}
+
+/** Varios nodos JSON-LD en un solo bloque (@graph). */
+function seo_grafo(array ...$nodos): array
+{
+    return ['@context' => 'https://schema.org', '@graph' => array_values(array_filter($nodos))];
+}
+
+/**
+ * Título para buscadores de una votación: cámara, fecha y el texto del acta recortado, conservando el final que la distingue
+ * ("ART. 51", "(En particular)"). Si en el mismo día hay otra con el mismo título, se agrega la hora y, si hace falta, el número.
+ */
+function titulo_votacion_seo(array $cab): string
+{
+    return implode(' · ', votacion_seo_partes($cab));
+}
+
+/**
+ * [tema, "Cámara, dd/mm/aaaa"] de una votación para buscadores. El tema va primero (es lo que se busca) y conserva el final que la
+ * distingue ("ART. 51", "(En particular)"); si otra votación queda igual, se agrega el número de acta.
+ */
+function votacion_seo_partes(array $cab): array
+{
+    static $vistos = null;
+    $armar = static function (array $v): array {
+        $t = trim((string)preg_replace('/\s+/u', ' ', (string)$v['t']));
+        $cola = '';
+        if (preg_match('/\((En [^)]*)\)\s*$/u', $t, $m)) { $cola = ' (' . $m[1] . ')'; $t = trim(mb_substr($t, 0, -mb_strlen($m[0]))); }
+        if (preg_match('/\b(ART(?:ÍCULO|ICULO|\.)?\s*\d+°?)\.?\s*$/iu', $t, $m) && mb_strlen($t) > 60) { $cola = ' ' . rtrim($m[1], ' .') . $cola; $t = trim(mb_substr($t, 0, -mb_strlen($m[0]))); }
+        $cola = mb_strlen($cola) > 45 ? ' ' . seo_recortar(trim($cola), 44) : $cola;
+        $f = preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', (string)$v['f'], $d) ? "{$d[3]}/{$d[2]}/{$d[1]}" : (string)$v['f'];
+        $donde = (($v['c'] ?? 'D') === 'S' ? 'Senado' : 'Diputados') . ', ' . $f;
+        return [seo_recortar($t, max(25, 64 - mb_strlen($cola))) . $cola, $donde];
+    };
+    if ($vistos === null) {
+        $vistos = [];
+        foreach (\App\Datos::votaciones() as $v) { $k = implode(' · ', $armar($v)); $vistos[$k] = ($vistos[$k] ?? 0) + 1; }
+    }
+    $p = $armar($cab);
+    if (($vistos[implode(' · ', $p)] ?? 0) > 1) { $p[0] .= ' (acta ' . ltrim((string)$cab['id'], 'S') . ')'; }
+    return $p;
 }
 
 function css_version(): string

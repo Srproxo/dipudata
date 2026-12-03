@@ -38,7 +38,7 @@ $inf = \App\Datos::informe();
 <title><?= e($meta['title']) ?></title>
 <meta name="description" content="<?= e($meta['description']) ?>">
 <meta name="robots" content="<?= e($meta['robots']) ?>">
-<link rel="canonical" href="<?= e($meta['canonical']) ?>">
+<?php if ($meta['canonical'] !== ''): ?><link rel="canonical" href="<?= e($meta['canonical']) ?>"><?php endif; ?>
 <?php if (!empty($meta['alternate_md'])): ?><link rel="alternate" type="text/markdown" href="<?= e($meta['alternate_md']) ?>" title="Perfil en Markdown"><?php endif; ?>
 <?php if (GSC_VERIFICACION !== ''): ?><meta name="google-site-verification" content="<?= e(GSC_VERIFICACION) ?>"><?php endif; ?>
 <meta property="og:type" content="website">
@@ -46,8 +46,12 @@ $inf = \App\Datos::informe();
 <meta property="og:locale" content="es_AR">
 <meta property="og:title" content="<?= e($meta['title']) ?>">
 <meta property="og:description" content="<?= e($meta['description']) ?>">
-<meta property="og:url" content="<?= e($meta['canonical']) ?>">
-<meta name="twitter:card" content="summary">
+<?php if ($meta['canonical'] !== ''): ?><meta property="og:url" content="<?= e($meta['canonical']) ?>"><?php endif; ?>
+<meta property="og:image" content="<?= e(SITE_URL) ?>/assets/img/dipudata-compartir.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="DipuData: datos abiertos y verificados del Congreso argentino">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0f172a">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/assets/css/dipudata.css?v=<?= e(css_version()) ?>">
