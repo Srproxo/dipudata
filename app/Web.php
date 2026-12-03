@@ -201,6 +201,17 @@ function render(string $vista, array $vars, array $meta, int $status = 200): voi
     require __DIR__ . '/Vistas/_plantilla.php';
 }
 
+/** Recorta un texto a $max caracteres sin cortar palabras y agrega "…" si hizo falta. */
+function recortar_palabras(string $t, int $max): string
+{
+    $t = trim((string)preg_replace('/\s+/u', ' ', $t));
+    if (mb_strlen($t) <= $max) return $t;
+    $c = mb_substr($t, 0, $max);
+    $esp = mb_strrpos($c, ' ');
+    if ($esp !== false && $esp > $max * 0.6) $c = mb_substr($c, 0, $esp);
+    return rtrim($c, " ,;:.-") . '…';
+}
+
 function render_404(): void
 {
     render('404', [], [

@@ -264,7 +264,7 @@ switch (true) {
         $lista = array_slice($lista, ($pagina - 1) * 50, 50);
         render('leyes', compact('todas', 'lista', 'anios', 'anio', 'q', 'total', 'pagina', 'paginas'), pagina_meta(
             'Leyes sancionadas por el Congreso argentino',
-            'Casi 1.500 leyes sancionadas desde 2008 hasta hoy, con su sumario, sus fechas, el texto oficial y cómo se votó. Buscá por número, tema o palabra clave. Fuentes: HCDN e Infoleg.',
+            number_format(count($todas), 0, ',', '.') . ' leyes sancionadas desde diciembre de 1983 hasta hoy, con su sumario, sus fechas, el texto oficial y cómo se votó. Buscá por número, tema o palabra clave. Fuentes: HCDN e Infoleg.',
             '/leyes', 'leyes', ['robots' => ($q !== '' || $anio || $pagina > 1) ? 'noindex, follow' : 'index, follow']
         ));
         break;
@@ -275,7 +275,14 @@ switch (true) {
         render('ley', ['ley' => $ley], pagina_meta(
             'Ley ' . number_format((int)$ley['n'], 0, ',', '.') . ': ' . mb_substr($ley['t'] ?? '', 0, 90),
             'Ley ' . $ley['n'] . ($ley['t'] ?? '' ? ': ' . mb_substr($ley['t'], 0, 150) : '') . '. Sumario, fechas, texto completo oficial, normas vinculadas y cómo se votó.',
-            '/leyes/' . $ley['n'], 'leyes'
+            '/leyes/' . $ley['n'], 'leyes', ['jsonld' => array_filter([
+                '@context' => 'https://schema.org', '@type' => 'Legislation',
+                'name' => 'Ley ' . number_format((int)$ley['n'], 0, ',', '.') . ($ley['t'] ?? '' ? ': ' . $ley['t'] : ''),
+                'legislationIdentifier' => 'Ley ' . $ley['n'], 'legislationType' => 'Ley',
+                'legislationDate' => $ley['fs'] ?? null, 'datePublished' => $ley['fp'] ?? null,
+                'legislationJurisdiction' => 'AR', 'inLanguage' => 'es-AR', 'url' => SITE_URL . '/leyes/' . $ley['n'],
+                'legislationPassedBy' => ['@type' => 'GovernmentOrganization', 'name' => 'Congreso de la Nación Argentina'],
+            ], static fn($v) => $v !== null && $v !== '')]
         ));
         break;
 
@@ -398,9 +405,10 @@ switch (true) {
         $det = $cab ? Datos::votacion($m[1]) : null;
         if (!$cab || !$det) { render_404(); break; }
         $filtro = in_array($_GET['voto'] ?? '', ['A', 'N', 'B', 'U'], true) ? (string)$_GET['voto'] : '';
+        $esSenado = str_starts_with($m[1], 'S');
         render('votacion', compact('cab', 'det', 'filtro'), pagina_meta(
-            'Votación del ' . fecha_es($cab['f']) . ': ' . mb_substr($cab['t'], 0, 80),
-            $cab['t'] . ' Resultado: ' . strtolower(strip_tags(resultado_votacion((string)$cab['res']))) . ' (' . $cab['a'] . ' afirmativos, ' . $cab['n'] . ' negativos). Cómo votó cada diputado.',
+            recortar_palabras((string)$cab['t'], 60) . ' · ' . ($esSenado ? 'Senado' : 'Diputados') . ', ' . fecha_es($cab['f']),
+            ($esSenado ? 'Senado' : 'Diputados') . ', ' . fecha_es($cab['f']) . ': ' . recortar_palabras((string)$cab['t'], 110) . ' Resultado: ' . strtolower(strip_tags(resultado_votacion((string)$cab['res']))) . ' (' . $cab['a'] . ' afirmativos, ' . $cab['n'] . ' negativos). Cómo votó cada ' . ($esSenado ? 'senador' : 'diputado') . '.',
             '/votaciones/' . $m[1], 'votaciones', ['robots' => $filtro ? 'noindex, follow' : 'index, follow']
         ));
         break;
