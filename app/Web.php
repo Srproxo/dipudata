@@ -277,7 +277,7 @@ function votacion_seo_partes(array $cab): array
 {
     static $vistos = null;
     $armar = static function (array $v): array {
-        $t = trim((string)preg_replace('/\s+/u', ' ', (string)$v['t']));
+        $t = trim((string)preg_replace(['/\s+/u', '/\s+([,;.])/u'], [' ', '$1'], (string)$v['t']));
         $cola = '';
         if (preg_match('/\((En [^)]*)\)\s*$/u', $t, $m)) { $cola = ' (' . $m[1] . ')'; $t = trim(mb_substr($t, 0, -mb_strlen($m[0]))); }
         if (preg_match('/\b(ART(?:ÍCULO|ICULO|\.)?\s*\d+°?)\.?\s*$/iu', $t, $m) && mb_strlen($t) > 60) { $cola = ' ' . rtrim($m[1], ' .') . $cola; $t = trim(mb_substr($t, 0, -mb_strlen($m[0]))); }

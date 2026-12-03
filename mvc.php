@@ -95,7 +95,7 @@ switch (true) {
             $descPerfil .= ' ' . $pest[$tab] . ' según registros oficiales, con su fuente.';
         }
         render('perfil', ['l' => $l, 'tab' => $tab], pagina_meta(
-            $l['nombre'] . ', ' . mb_strtolower($cargo) . ' por ' . $l['provincia'] . ($tab === 'resumen' ? '' : ': ' . mb_strtolower($pest[$tab])),
+            $l['nombre'] . ($tab === 'resumen' ? ', ' . mb_strtolower($cargo) . ' por ' . $l['provincia'] . ' (bloque ' . seo_recortar($l['bloque'], 40) . ')' : ': ' . mb_strtolower($pest[$tab]) . ', ' . mb_strtolower($cargo) . ' por ' . $l['provincia']),
             $descPerfil,
             Datos::urlLegislador($l) . ($tab === 'resumen' ? '' : '?tab=' . $tab), 'legisladores', [
                 'alternate_md' => SITE_URL . Datos::urlLegislador($l) . '?formato=md',
