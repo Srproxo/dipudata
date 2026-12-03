@@ -81,13 +81,22 @@ switch (true) {
             echo perfil_markdown($l);
             break;
         }
-        $cargo = $camara === 'Senadores' ? 'Senador/a nacional' : 'Diputado/a nacional';
+        $cargo = cargo_legislador($l);
         $pest = pestanas_perfil($l);
         $tab = is_string($_GET['tab'] ?? null) ? $_GET['tab'] : 'resumen';
         if (!isset($pest[$tab])) { if (isset($_GET['tab'])) { ir(Datos::urlLegislador($l)); } $tab = 'resumen'; }
+        $descPerfil = $l['nombre'] . ', ' . mb_strtolower($cargo) . ' por ' . $l['provincia'] . ' (' . $l['bloque'] . ').';
+        if ($tab === 'resumen') {
+            $mvP = Datos::mandatoActual($camara, $l['slug']);
+            $prP = Datos::proyectos($l['slug'], $camara)['resumen']['total'] ?? 0;
+            $descPerfil .= ($mvP ? ' Votó en ' . $mvP['emitio'] . ' de ' . $mvP['votaciones'] . ' votaciones desde el 10/12/2025.' : '')
+                . ($prP ? ' ' . number_format((int)$prP, 0, ',', '.') . ' proyectos registrados.' : '');
+        } else {
+            $descPerfil .= ' ' . $pest[$tab] . ' según registros oficiales, con su fuente.';
+        }
         render('perfil', ['l' => $l, 'tab' => $tab], pagina_meta(
-            $l['nombre'] . ', ' . strtolower($cargo) . ' por ' . $l['provincia'] . ($tab === 'resumen' ? '' : ': ' . mb_strtolower($pest[$tab])),
-            $l['nombre'] . ': ' . strtolower($cargo) . ' por ' . $l['provincia'] . ', bloque ' . $l['bloque'] . '. ' . ($tab === 'resumen' ? 'Datos del padrón oficial con su fuente.' : $pest[$tab] . ' según registros oficiales, con su fuente.'),
+            $l['nombre'] . ', ' . mb_strtolower($cargo) . ' por ' . $l['provincia'] . ($tab === 'resumen' ? '' : ': ' . mb_strtolower($pest[$tab])),
+            $descPerfil,
             Datos::urlLegislador($l) . ($tab === 'resumen' ? '' : '?tab=' . $tab), 'legisladores', [
                 'alternate_md' => SITE_URL . Datos::urlLegislador($l) . '?formato=md',
                 'jsonld' => seo_grafo(

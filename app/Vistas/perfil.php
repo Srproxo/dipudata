@@ -7,7 +7,7 @@ foreach (Datos::bloques($l['camara']) as $b) { if ($b['nombre_oficial'] === $l['
 $provSlug = slug_provincia($l['provincia']);
 $mismoBloque = $bloque ? count(Datos::miembros($bloque)) - 1 : 0;
 $mismaProv = array_values(array_filter(Datos::legisladores($l['camara']), static fn($x) => $x['provincia'] === $l['provincia'] && $x['slug'] !== $l['slug']));
-$cargo = $esSen ? 'Senador/a nacional' : 'Diputado/a nacional';
+$cargo = cargo_legislador($l);
 ?>
 <nav class="migas" aria-label="Ubicación"><a href="/">Legisladores</a> <span aria-hidden="true">/</span> <span><?= $esSen ? 'Senado' : 'Diputados' ?></span></nav>
 

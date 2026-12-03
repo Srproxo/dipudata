@@ -725,5 +725,8 @@ ok(str_contains($mvcS, '<sitemapindex') && count(sitemap_grupos()) >= 4 && preg_
 ok(is_file(__DIR__ . '/../assets/img/dipudata-compartir.png') && getimagesize(__DIR__ . '/../assets/img/dipudata-compartir.png')[0] === 1200 && str_contains($mvcS, "'@type' => 'Legislation'") && str_contains($mvcS, 'seo_migas('), 'SEO: imagen para compartir de 1200 px, schema Legislation en leyes y migas de pan');
 ok(seo_recortar(str_repeat('palabra ', 40), 160) !== '' && mb_strlen(seo_recortar(str_repeat('palabra ', 40), 160)) <= 160, 'SEO: las descripciones se recortan a 160 caracteres sin cortar palabras');
 
+$cargos = array_count_values(array_map('cargo_legislador', Datos::legisladores()));
+ok(($cargos['Diputada nacional'] ?? 0) > 50 && ($cargos['Diputado nacional'] ?? 0) > 50 && ($cargos['Senador/a nacional'] ?? 0) === count(Datos::legisladores('Senadores')), 'SEO: el cargo usa el sexo del padrón de Diputados (el Senado no lo publica: "Senador/a")');
+
 echo $fallos ? "\n" . count($fallos) . " controles fallaron\n" : "\nTodo en orden\n";
 exit($fallos ? 1 : 0);
