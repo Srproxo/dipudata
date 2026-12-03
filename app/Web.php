@@ -611,12 +611,19 @@ function estado_ddjj(array $l, array $dj): array
     return ['hay' => true, 'desde' => $anios[0], 'hasta' => end($anios), 'cantidad' => count($anios), 'faltan' => array_values(array_diff($faltan, $sinAnios)), 'sin_totales' => $sinTot, 'inconsistente' => $es['inconsistente'] ?? []];
 }
 
+/** Cargo con el género que publica el padrón de Diputados (columna SEXO); el Senado no lo publica: "Senador/a". */
+function cargo_legislador(array $l): string
+{
+    if ($l['camara'] === 'Senadores') { return 'Senador/a nacional'; }
+    return match ($l['sexo'] ?? null) { 'F' => 'Diputada nacional', 'M' => 'Diputado nacional', default => 'Diputado/a nacional' };
+}
+
 /** Perfil de un legislador en Markdown para lectores automáticos (LLM): solo datos que ya se publican, con fuente y límites. */
 function perfil_markdown(array $l): string
 {
     $sen = $l['camara'] === 'Senadores';
     $url = SITE_URL . \App\Datos::urlLegislador($l);
-    $cargo = $sen ? 'Senador/a nacional' : 'Diputado/a nacional';
+    $cargo = cargo_legislador($l);
     $m = ['# ' . $l['nombre'], '', $cargo . ' por ' . $l['provincia'] . ' · bloque ' . $l['bloque'] . '.', '',
         '- Mandato: ' . ($l['mandato'] ?: 'sin dato') . ($l['jura'] ? ' · juró el ' . fecha_es($l['jura']) : ''),
         '- Perfil en la web: ' . $url, '- Datos actualizados al: ' . (\App\Datos::informe()['generado'] ?? ''), ''];

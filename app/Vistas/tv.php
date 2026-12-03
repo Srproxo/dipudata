@@ -32,7 +32,7 @@ $tit = static function (string $t): string { $t = mb_strtolower(trim($t)); $t = 
 </main>
 <?php else:
 $sl = $dia[$nn - 1]; $nTot = count($dia);
-$cargo = $lg['camara'] === 'Senadores' ? 'Senador/a nacional' : 'Diputado/a nacional';
+$cargo = cargo_legislador($lg);
 $base = '/' . ($lg['camara'] === 'Senadores' ? 'senador' : 'diputado') . '/' . $lg['slug'];
 $pausaUrl = tv_url($lg, $nn, ['pausa' => !$op['pausa']] + $op);
 ?>
