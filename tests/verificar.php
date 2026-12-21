@@ -246,7 +246,7 @@ foreach ($todos as $iTv => $lgTv) {
 }
 restore_error_handler();
 $robTv = (string)file_get_contents(__DIR__ . '/../robots.txt');
-ok($tvMal === [] && $tvAv === [] && str_contains($robTv, 'Disallow: /tv/') && count(tv_lista('todos')) === count(Datos::legisladores()), 'modo TV: diapositivas completas y sin avisos en una muestra de legisladores, avance automático, lista que cubre a todos y fuera de los buscadores' . ($tvMal ? ': ' . implode(' | ', array_slice($tvMal, 0, 2)) : '') . ($tvAv ? ': ' . implode(' | ', array_slice($tvAv, 0, 2)) : ''));
+ok($tvMal === [] && $tvAv === [] && !str_contains($robTv, 'Disallow: /tv/') && str_contains($hTv, 'noindex') && count(tv_lista('todos')) === count(Datos::legisladores()), 'modo TV: diapositivas completas y sin avisos en una muestra de legisladores, avance automático, lista que cubre a todos y fuera de los buscadores (noindex, sin bloquearlo en robots.txt para que Google lea el noindex)' . ($tvMal ? ': ' . implode(' | ', array_slice($tvMal, 0, 2)) : '') . ($tvAv ? ': ' . implode(' | ', array_slice($tvAv, 0, 2)) : ''));
 $djFisMal = []; $djFisN = 0;
 foreach ($todos as $l) {
     foreach (Datos::ddjj($l['camara'], $l['slug']) ?? [] as $d) {
@@ -613,7 +613,9 @@ ok(str_starts_with($llm, '# DipuData') && str_contains($llm, SITE_URL . '/datos'
 $l0 = Datos::legisladores('Senadores')[0]; $md = perfil_markdown($l0);
 ok(str_starts_with($md, '# ' . $l0['nombre']) && str_contains($md, SITE_URL . Datos::urlLegislador($l0)) && !preg_match('/\b\d{2}-?\d{8}-?\d\b/', $md . $llmF), 'perfil en Markdown: título, enlace al perfil web y ningún CUIT en llms ni en Markdown');
 $rb = (string)file_get_contents(__DIR__ . '/../robots.txt');
-ok(str_contains($rb, 'GPTBot') && str_contains($rb, 'ClaudeBot') && str_contains($rb, 'Sitemap:') && str_contains($rb, 'Disallow: /tv/'), 'robots.txt: grupo para rastreadores de IA, sitemap y /tv/ excluido');
+ok(str_contains($rb, 'GPTBot') && str_contains($rb, 'ClaudeBot') && str_contains($rb, 'Sitemap:') && !str_contains($rb, 'Disallow: /tv/'), 'robots.txt: grupo para rastreadores de IA y sitemap; /tv/ no se bloquea (su noindex tiene que poder leerse)');
+$gem = votaciones_gemelas(['id' => 'S2033'] + (array)(array_values(array_filter(Datos::votaciones(), static fn($v) => $v['id'] === 'S2033'))[0] ?? []));
+ok($gem === ['S2034'], 'votaciones: las actas gemelas del Senado (mismo título, fecha, hora y votos) se enlazan entre sí');
 $api = (string)file_get_contents(__DIR__ . '/../api/index.php');
 ok(str_contains($api, "'/openapi.json'") && str_contains($api, "'/votaciones'") && is_file(__DIR__ . '/../app/Vistas/datos.php') && str_contains((string)file_get_contents(__DIR__ . '/../mvc.php'), "'/datos'"), 'API: OpenAPI, votaciones y página /datos existen');
 

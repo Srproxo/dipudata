@@ -1,6 +1,6 @@
 <?php /** @var list<array> $lista @var list<array> $todas @var list<string> $anios @var string $anio @var string $q @var int $total @var int $pagina @var int $paginas */ ?>
 <p class="antetitulo">Congreso de la Nación</p>
-<h1 class="titulo">Leyes sancionadas.</h1>
+<h1 class="titulo"><?= $anio !== '' && $q === '' ? 'Leyes sancionadas en ' . e($anio) . '.' : 'Leyes sancionadas.' ?></h1>
 <?php $ultima = $todas[0] ?? null; ?>
 <p class="bajada">Las leyes que el Congreso sancionó desde la vuelta de la democracia (diciembre de 1983), con el sumario de cada una, las fechas de sanción y de publicación en el Boletín Oficial, el enlace al texto oficial y, cuando la hubo, la votación nominal. Se pueden buscar por número, por tema o por palabra clave.</p>
 <p class="aviso"><strong>Período cubierto: leyes 23.040 (diciembre de 1983) a <?= $ultima ? number_format((int)$ultima[0], 0, ',', '.') : '' ?><?= $ultima && $ultima[2] ? ' (sancionada el ' . e(fecha_es($ultima[2])) . ')' : '' ?>.</strong> De la 26.352 a la 27.544 (2008 a 2020) los datos son de la Cámara de Diputados; las anteriores y las posteriores, de Infoleg, porque la Cámara no las tiene en sus datos abiertos.</p>
@@ -19,6 +19,11 @@
 </form>
 
 <p class="tenue pequeno" style="margin:.5rem 0 0">La búsqueda mira el número, el título, las palabras clave y el sumario de cada ley. Con un número de ley (por ejemplo 27.802) se abre directo su página.</p>
+<?php if ($q === ''): ?>
+<nav class="anios-leyes" aria-label="Leyes por año de sanción"><span class="tenue pequeno">Por año de sanción:</span>
+  <ul class="refs"><?php $aniosDesc = $anios; rsort($aniosDesc); foreach ($aniosDesc as $a): ?><li><?php if ($anio === $a): ?><strong aria-current="page"><?= e($a) ?></strong><?php else: ?><a href="/leyes?anio=<?= e($a) ?>" style="color:inherit"><?= e($a) ?></a><?php endif; ?></li><?php endforeach; ?></ul>
+</nav>
+<?php endif; ?>
 <p class="conteo" aria-live="polite"><?= number_format($total, 0, ',', '.') ?> <?= $total === 1 ? 'ley' : 'leyes' ?></p>
 <?php if (!$lista): ?>
   <p class="vacio-txt">No hay leyes con esos filtros.</p>
