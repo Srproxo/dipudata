@@ -387,7 +387,7 @@ if (count($grProy) >= 2 || count($grPat) >= 2): ?>
     <li><?php if ($pv['yo'] && $pv['otro_declaro']): ?>Se declararon mutuamente como <?= e($pv['vinculo']) ?>: <?php elseif ($pv['yo']): ?>Declaró como <?= e($pv['vinculo']) ?> a <?php else: ?>Figura como <?= e($pv['vinculo']) ?> en la declaración jurada de <?php endif; ?><a href="<?= e(Datos::urlLegislador($ot)) ?>"><?= e($ot['nombre']) ?></a> (<?= $ot['camara'] === 'Senadores' ? 'senador/a' : 'diputado/a' ?> nacional por <?= e($ot['provincia']) ?>), año fiscal <?= (int)$pv['anio'] ?>.</li>
   <?php endforeach; ?>
   </ul>
-  <p class="tenue pequeno">Es el vínculo que cada persona declaró ante la Oficina Anticorrupción. La identidad de las dos personas se confirmó con el número de CUIT (que no se muestra), no con el nombre. No dice nada más sobre ninguna de las dos. <a href="/correccion?desde=<?= e(rawurlencode($base . '?tab=patrimonio')) ?>">Pedir una corrección o la baja</a>.</p>
+  <p class="tenue pequeno">Es el vínculo que cada persona declaró ante la Oficina Anticorrupción. La identidad de las dos personas se confirmó con el número de CUIT (que no se muestra), no con el nombre. No dice nada más sobre ninguna de las dos. <a rel="nofollow" href="/correccion?desde=<?= e(rawurlencode($base . '?tab=patrimonio')) ?>">Pedir una corrección o la baja</a>.</p>
 </section>
 <?php endif; ?>
 
@@ -494,4 +494,4 @@ if (count($grProy) >= 2 || count($grPat) >= 2): ?>
 </section>
 <?php endif; ?>
 <?php endif; ?>
-<p class="tenue pequeno aviso-correccion">¿Hay un dato incorrecto o querés pedir que se retire? <a href="/correccion?desde=<?= e(rawurlencode($base . ($tab === 'resumen' ? '' : '?tab=' . $tab))) ?>">Pedir una corrección o la baja</a>.</p>
+<p class="tenue pequeno aviso-correccion">¿Hay un dato incorrecto o querés pedir que se retire? <a rel="nofollow" href="/correccion?desde=<?= e(rawurlencode($base . ($tab === 'resumen' ? '' : '?tab=' . $tab))) ?>">Pedir una corrección o la baja</a>.</p>

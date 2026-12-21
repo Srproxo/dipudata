@@ -272,13 +272,22 @@ switch (true) {
             usort($lista, static fn($a, $b) => [$enTitulo($a), -(int)$a[0]] <=> [$enTitulo($b), -(int)$b[0]]);
         }
         $total = count($lista);
-        $paginas = max(1, (int)ceil($total / 50));
+        // Un año sin búsqueda es una página propia e indexable con todas sus leyes (192 como máximo, en 2014):
+        // así cada ley queda a dos clics de /leyes y Google no depende de la paginación (que es noindex) para encontrarla.
+        $porAnio = $anio !== '' && $nq === '';
+        $porPagina = $porAnio ? max(1, $total) : 50;
+        $paginas = max(1, (int)ceil($total / $porPagina));
         $pagina = min($paginas, max(1, (int)($_GET['pagina'] ?? 1)));
-        $lista = array_slice($lista, ($pagina - 1) * 50, 50);
-        render('leyes', compact('todas', 'lista', 'anios', 'anio', 'q', 'total', 'pagina', 'paginas'), pagina_meta(
-            'Leyes sancionadas por el Congreso argentino',
-            'Más de ' . number_format(intdiv(count($todas), 100) * 100, 0, ',', '.') . ' leyes sancionadas desde 1983, con sumario, fechas, texto oficial y cómo se votaron. Buscá por número o tema.',
-            '/leyes', 'leyes', ['robots' => ($q !== '' || $anio || $pagina > 1) ? 'noindex, follow' : 'index, follow']
+        $lista = array_slice($lista, ($pagina - 1) * $porPagina, $porPagina);
+        render('leyes', compact('todas', 'lista', 'anios', 'anio', 'q', 'total', 'pagina', 'paginas'), $porAnio
+            ? pagina_meta(
+                'Leyes sancionadas en ' . $anio . ' por el Congreso argentino',
+                'Las ' . number_format($total, 0, ',', '.') . ' leyes que sancionó el Congreso de la Nación en ' . $anio . ', con sumario, fechas, texto oficial y cómo se votaron.',
+                '/leyes?anio=' . $anio, 'leyes', ['robots' => isset($_GET['pagina']) ? 'noindex, follow' : 'index, follow'])
+            : pagina_meta(
+                'Leyes sancionadas por el Congreso argentino',
+                'Más de ' . number_format(intdiv(count($todas), 100) * 100, 0, ',', '.') . ' leyes sancionadas desde 1983, con sumario, fechas, texto oficial y cómo se votaron. Buscá por número o tema.',
+                '/leyes', 'leyes', ['robots' => ($q !== '' || $anio || $pagina > 1) ? 'noindex, follow' : 'index, follow']
         ));
         break;
 
@@ -797,6 +806,7 @@ switch (true) {
                 foreach (Datos::legisladores() as $l) { $urls[] = [Datos::urlLegislador($l), 'weekly', '0.7']; }
                 break;
             case 'leyes':
+                foreach (array_unique(array_filter(array_map(static fn($l) => substr((string)$l[2], 0, 4), Datos::leyes()))) as $a) { $urls[] = ['/leyes?anio=' . $a, 'yearly', '0.5']; }
                 foreach (Datos::leyes() as $l) { $urls[] = ['/leyes/' . $l[0], 'yearly', '0.4']; }
                 break;
             case 'votaciones':

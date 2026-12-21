@@ -27,6 +27,9 @@ $divididos = count(array_filter($analisis, static fn($b) => $b['postura'] === 'd
   <div><dt>Afirmativos · negativos · abstenciones · ausentes</dt><dd class="num"><?= (int)$cab['a'] ?> · <?= (int)$cab['n'] ?> · <?= (int)$cab['b'] ?> · <?= (int)$cab['u'] ?></dd></div>
 </dl>
 <?= barra_resultado((int)$cab['a'], (int)$cab['n'], (int)$cab['b'], (int)$cab['u']) ?>
+<?php $gemelas = votaciones_gemelas($cab); if ($gemelas): ?>
+<p class="tenue pequeno">El <?= $esSen ? 'Senado' : 'la Cámara' ?> publica <?= count($gemelas) === 1 ? 'otra acta' : 'otras actas' ?> con el mismo título, la misma fecha y hora y los mismos votos, uno por uno: <?php foreach ($gemelas as $i => $g): ?><?= $i ? ', ' : '' ?><a href="/votaciones/<?= e($g) ?>">acta <?= e(ltrim($g, 'S')) ?></a><?php endforeach; ?>. Se muestran por separado, como en la fuente.</p>
+<?php endif; ?>
 <?php $leyesV = Datos::leyesDeVotacion((string)$cab['id']); if ($leyesV): ?>
 <p class="aviso-ley">Esta votación es del día en que se sancionó <?php foreach ($leyesV as $i => $ln): $li = Datos::leyIndice($ln); ?><?= $i ? ($i === count($leyesV) - 1 ? ' y ' : ', ') : '' ?>la <a href="/leyes/<?= (int)$ln ?>">Ley <?= number_format($ln, 0, ',', '.') ?></a><?php endforeach; ?><?= count($leyesV) === 1 ? ': ahí están su texto completo, el sumario y las normas vinculadas.' : '.' ?></p>
 <?php endif; ?>
@@ -43,7 +46,7 @@ $divididos = count(array_filter($analisis, static fn($b) => $b['postura'] === 'd
     <li><b><?= e($al['quien']) ?>.</b> <?= e($al['que']) ?> <span class="tenue nowrap">(<?= e($al['donde']) ?>)</span></li>
   <?php endforeach; ?>
   </ul>
-  <p class="tenue pequeno">Este resumen describe qué cambia la ley y a quién se dirige, con los artículos donde está escrito. No evalúa si es buena o mala ni dice quién gana o pierde. Resume la Ley <?= number_format((int)$resumen['ley'], 0, ',', '.') ?> tal como se publicó en el Boletín Oficial el <?= e(fecha_es($resumen['publicacion'])) ?>; lo que se votó en esta instancia pudo tener diferencias con el texto final. Lo que vale es el texto oficial: <a href="<?= e($resumen['fuente']['url']) ?>" rel="noopener"><?= e($resumen['fuente']['nombre']) ?></a>. ¿Ves un error? <a href="/correccion?desde=<?= e(urlencode('/votaciones/' . $cab['id'])) ?>">Pedí una corrección</a>.</p>
+  <p class="tenue pequeno">Este resumen describe qué cambia la ley y a quién se dirige, con los artículos donde está escrito. No evalúa si es buena o mala ni dice quién gana o pierde. Resume la Ley <?= number_format((int)$resumen['ley'], 0, ',', '.') ?> tal como se publicó en el Boletín Oficial el <?= e(fecha_es($resumen['publicacion'])) ?>; lo que se votó en esta instancia pudo tener diferencias con el texto final. Lo que vale es el texto oficial: <a href="<?= e($resumen['fuente']['url']) ?>" rel="noopener"><?= e($resumen['fuente']['nombre']) ?></a>. ¿Ves un error? <a rel="nofollow" href="/correccion?desde=<?= e(urlencode('/votaciones/' . $cab['id'])) ?>">Pedí una corrección</a>.</p>
 </section>
 <?php endif; ?>
 

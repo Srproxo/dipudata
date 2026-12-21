@@ -210,6 +210,22 @@ function render_404(): void
     ], 404);
 }
 
+/**
+ * Otras actas de la misma cámara con igual título, fecha, hora y totales (la fuente oficial las publica por separado;
+ * al 21/12/2026 son 3 pares del Senado, y sus votos uno por uno también coinciden). Search Console las marcaba como duplicadas.
+ * @return list<string> ids
+ */
+function votaciones_gemelas(array $cab): array
+{
+    static $grupos = null;
+    $clave = static fn(array $v): string => implode('|', [$v['c'] ?? '', $v['f'] ?? '', $v['h'] ?? '', $v['t'] ?? '', $v['a'] ?? '', $v['n'] ?? '', $v['b'] ?? '', $v['u'] ?? '']);
+    if ($grupos === null) {
+        $grupos = [];
+        foreach (\App\Datos::votaciones() as $v) { $grupos[$clave($v)][] = (string)$v['id']; }
+    }
+    return array_values(array_filter($grupos[$clave($cab)] ?? [], static fn($id) => $id !== (string)($cab['id'] ?? '')));
+}
+
 /** Sitemaps por tipo de página => datos de storage/verificado/ de los que salen (para su lastmod). */
 function sitemap_grupos(): array
 {

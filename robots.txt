@@ -2,7 +2,6 @@ User-agent: *
 Allow: /
 Disallow: /api/
 Disallow: /storage/
-Disallow: /tv/
 Disallow: /tests/
 
 # Sistemas de inteligencia artificial: el contenido es información pública y se puede reutilizar con la licencia
@@ -27,7 +26,6 @@ User-agent: Meta-ExternalAgent
 Allow: /
 Allow: /api/
 Disallow: /storage/
-Disallow: /tv/
 Disallow: /tests/
 
 Sitemap: https://dipudata.com/sitemap.xml

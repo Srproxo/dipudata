@@ -95,7 +95,7 @@ $lista = static function (array $xs): string {
   <p class="contexto-ley">
     La Ley <?= $num($n) ?> fue sancionada por el Congreso de la Nación el <?= e(fecha_es($ley['fs'] ?? null)) ?><?php if (!empty($ley['fp'])): ?> y se publicó en el Boletín Oficial el <?= e(fecha_es($ley['fp'])) ?><?= $dias !== null && $dias >= 0 ? ', ' . ($dias === 0 ? 'el mismo día' : ($dias === 1 ? 'un día después' : $dias . ' días después')) : '' ?><?php endif; ?>.
     <?php if (!empty($vin['promulgacion'])): ?>El Poder Ejecutivo la promulgó con el <?= e($vin['promulgacion']) ?>.<?php endif; ?>
-    <?php if ($delAnio > 1): ?>Es una de las <?= $num($delAnio) ?> leyes sancionadas en <?= e($anio) ?> que figuran en este sitio.<?php endif; ?>
+    <?php if ($delAnio > 1): ?>Es una de las <a href="/leyes?anio=<?= e($anio) ?>"><?= $num($delAnio) ?> leyes sancionadas en <?= e($anio) ?></a> que figuran en este sitio.<?php endif; ?>
   </p>
   <?php if ($inf): ?>
   <p class="contexto-ley">
